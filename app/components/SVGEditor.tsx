@@ -13,6 +13,8 @@ interface SVGElement {
   fill: string;
   stroke: string;
   strokeWidth: number;
+  fillOpacity?: number;
+  strokeOpacity?: number;
 }
 
 type Tool = "select" | "circle" | "rectangle" | "line";
@@ -33,6 +35,14 @@ export function SVGEditor() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isEditable = !!target && (
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
+        target.isContentEditable
+      );
+      if (isEditable) return; // don't hijack keys while typing
       if (e.key === " ") {
         setIsSpacePressed(true);
       } else if (e.key === "Delete" || e.key === "Backspace") {
@@ -131,25 +141,25 @@ export function SVGEditor() {
       {/* Tool Dock - Left Side */}
       <div className="w-16 m-6 glass dock flex flex-col items-center py-3 space-y-2">
         <ToolButton
-          icon="👆"
+          icon={<IconSelect />}
           isActive={activeTool === "select"}
           onClick={() => setActiveTool("select")}
           tooltip="Select (V)"
         />
         <ToolButton
-          icon="⭕"
+          icon={<IconCircle />}
           isActive={activeTool === "circle"}
           onClick={() => setActiveTool("circle")}
           tooltip="Circle (C)"
         />
         <ToolButton
-          icon="⬜"
+          icon={<IconRect />}
           isActive={activeTool === "rectangle"}
           onClick={() => setActiveTool("rectangle")}
           tooltip="Rectangle (R)"
         />
         <ToolButton
-          icon="📏"
+          icon={<IconLine />}
           isActive={activeTool === "line"}
           onClick={() => setActiveTool("line")}
           tooltip="Line (L)"
@@ -161,7 +171,7 @@ export function SVGEditor() {
             className="tool-btn hover:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
             title="Export SVG"
           >
-            💾
+            <IconSave />
             <div className="absolute left-full ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">
               Export SVG
             </div>
@@ -171,7 +181,7 @@ export function SVGEditor() {
 
       {/* Canvas - Center */}
       <div className="flex-1 m-6 relative">
-        <div className="panel glass w-full h-full overflow-hidden p-2">
+        <div className="panel glass w-full h-full overflow-hidden p-2 relative">
           <SVGCanvas
             elements={elements}
             onElementsChange={setElements}
@@ -183,58 +193,88 @@ export function SVGEditor() {
             isSpacePressed={isSpacePressed}
             ref={svgRef}
           />
-        </div>
-      </div>
-
-      {/* Properties Panel - Right Side */}
-      <div className="w-80 m-6 panel glass flex flex-col overflow-hidden">
-        <div className="p-4 overflow-y-auto">
-        <PropertiesPanel
-          selectedElement={
-            elements.find((el) => el.id === selectedElement) || null
-          }
-          onElementChange={(updatedElement) => {
-            setElements((prev) =>
-              prev.map((el) =>
-                el.id === updatedElement.id ? updatedElement : el,
-              ),
-            );
-          }}
-          elements={elements}
-          onElementsChange={setElements}
-        />
-
-        {/* Keyboard Shortcuts Help */}
-        <div className="mt-6 pt-4 border-t border-white/40 dark:border-white/10">
-          <h3 className="text-sm font-medium mb-2 text-gray-900 dark:text-white">
-            Shortcuts
-          </h3>
-          <div className="text-xs space-y-1 text-gray-700 dark:text-gray-300">
-            <div>V - Select tool</div>
-            <div>C - Circle tool</div>
-            <div>R - Rectangle tool</div>
-            <div>L - Line tool</div>
-            <div>Delete - Remove selected</div>
-            <div>Esc - Deselect</div>
-            <div>Scroll - Zoom in/out</div>
-            <div>Space + Drag - Pan</div>
-            <div className="border-t border-white/50 dark:border-white/10 pt-1 mt-2">
-              <div className="font-medium mb-1">Layers:</div>
-              <div>] - Bring forward</div>
-              <div>[ - Send backward</div>
-              <div>Shift+] - Bring to front</div>
-              <div>Shift+[ - Send to back</div>
+          {/* Floating Inspector over canvas */}
+          {selectedElement && (
+            <div className="absolute top-4 right-4 z-20">
+              <FloatingInspector
+                element={elements.find((el) => el.id === selectedElement)!}
+                onUpdate={(updated) => {
+                  setElements((prev) => prev.map((el) => el.id === updated.id ? updated : el));
+                }}
+                onClose={() => setSelectedElement(null)}
+              />
             </div>
-          </div>
-        </div>
+          )}
+          {selectedElement && (
+            <div className="absolute top-4 left-4 z-20">
+              <FloatingActions
+                selectedId={selectedElement}
+                onDelete={() => {
+                  setElements((prev) => prev.filter((el) => el.id !== selectedElement));
+                  setSelectedElement(null);
+                }}
+                move={(direction) => {
+                  const currentIndex = elements.findIndex(el => el.id === selectedElement);
+                  if (currentIndex === -1) return;
+                  let newElements = [...elements];
+                  const element = newElements[currentIndex];
+                  switch (direction) {
+                    case 'toFront':
+                      newElements.splice(currentIndex, 1);
+                      newElements.push(element);
+                      break;
+                    case 'forward':
+                      if (currentIndex < newElements.length - 1) {
+                        [newElements[currentIndex], newElements[currentIndex + 1]] = [newElements[currentIndex + 1], newElements[currentIndex]];
+                      }
+                      break;
+                    case 'backward':
+                      if (currentIndex > 0) {
+                        [newElements[currentIndex], newElements[currentIndex - 1]] = [newElements[currentIndex - 1], newElements[currentIndex]];
+                      }
+                      break;
+                    case 'toBack':
+                      newElements.splice(currentIndex, 1);
+                      newElements.unshift(element);
+                      break;
+                  }
+                  setElements(newElements);
+                }}
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
+function FloatingActions({
+  selectedId,
+  onDelete,
+  move,
+}: {
+  selectedId: string;
+  onDelete: () => void;
+  move: (dir: 'toFront' | 'forward' | 'backward' | 'toBack') => void;
+}) {
+  return (
+    <div className="glass rounded-xl p-2 flex gap-2 items-center">
+      <div className="segmented">
+        <button className="icon-btn" title="Bring to Front" onClick={() => move('toFront')}><IconToFront /></button>
+        <button className="icon-btn" title="Bring Forward" onClick={() => move('forward')}><IconForward /></button>
+        <button className="icon-btn" title="Send Backward" onClick={() => move('backward')}><IconBackward /></button>
+        <button className="icon-btn" title="Send to Back" onClick={() => move('toBack')}><IconToBack /></button>
+      </div>
+      <button className="tool-btn hover:bg-red-500/10 text-red-600 dark:text-red-400" title="Delete" onClick={onDelete}>
+        <IconTrash />
+      </button>
+    </div>
+  );
+}
+
 interface ToolButtonProps {
-  icon: string;
+  icon: React.ReactNode;
   isActive: boolean;
   onClick: () => void;
   tooltip: string;
@@ -254,6 +294,64 @@ function ToolButton({ icon, isActive, onClick, tooltip }: ToolButtonProps) {
     </button>
   );
 }
+
+// Minimal inline SVG icons (inherit currentColor)
+const IconSelect = () => (
+  <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
+    <path d="M4 3l5.5 12 1.2-4.5 4.5-1.2L4 3z" />
+  </svg>
+);
+const IconCircle = () => (
+  <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+    <circle cx="10" cy="10" r="6" />
+  </svg>
+);
+const IconRect = () => (
+  <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+    <rect x="4" y="4" width="12" height="12" rx="2" />
+  </svg>
+);
+const IconLine = () => (
+  <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+    <line x1="4" y1="16" x2="16" y2="4" />
+  </svg>
+);
+const IconSave = () => (
+  <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+    <path d="M5 5h8v5H5z" fill="currentColor" opacity="0.2" />
+    <path d="M4 4h10v12H6a2 2 0 0 1-2-2V4zM7 14h6" />
+  </svg>
+);
+const IconToFront = () => (
+  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+    <path d="M6 12l4-4 4 4" />
+    <path d="M6 8l4-4 4 4" />
+  </svg>
+);
+const IconTrash = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+    <path d="M3 6h18" />
+    <path d="M8 6V4h8v2" />
+    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+    <path d="M10 11v6M14 11v6" />
+  </svg>
+);
+const IconForward = () => (
+  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+    <path d="M6 12l4-4 4 4" />
+  </svg>
+);
+const IconBackward = () => (
+  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+    <path d="M6 8l4 4 4-4" />
+  </svg>
+);
+const IconToBack = () => (
+  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+    <path d="M6 8l4 4 4-4" />
+    <path d="M6 12l4 4 4-4" />
+  </svg>
+);
 
 interface SVGCanvasProps {
   elements: SVGElement[];
@@ -390,6 +488,8 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
         fill: "#3b82f6",
         stroke: "#1e40af",
         strokeWidth: 2,
+        fillOpacity: 1,
+        strokeOpacity: 1,
       };
 
       switch (activeTool) {
@@ -559,7 +659,9 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                     cy={element.y}
                     r={element.radius}
                     fill={element.fill}
+                    fillOpacity={element.fillOpacity ?? 1}
                     stroke={element.stroke}
+                    strokeOpacity={element.strokeOpacity ?? 1}
                     strokeWidth={element.strokeWidth}
                     {...selectionProps}
                     onMouseDown={(e) => {
@@ -590,7 +692,9 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                     width={element.width}
                     height={element.height}
                     fill={element.fill}
+                    fillOpacity={element.fillOpacity ?? 1}
                     stroke={element.stroke}
+                    strokeOpacity={element.strokeOpacity ?? 1}
                     strokeWidth={element.strokeWidth}
                     {...selectionProps}
                     onMouseDown={(e) => {
@@ -621,6 +725,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                     x2={element.x2}
                     y2={element.y2}
                     stroke={element.stroke}
+                    strokeOpacity={element.strokeOpacity ?? 1}
                     strokeWidth={element.strokeWidth}
                     {...selectionProps}
                     onMouseDown={(e) => {
@@ -668,10 +773,10 @@ function PropertiesPanel({
   if (!selectedElement) {
     return (
       <div className="p-4">
-        <h2 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">
+        <h2 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">
           Properties
         </h2>
-        <p className="text-gray-500 dark:text-gray-400">
+        <p className="text-gray-700 dark:text-gray-300">
           Select an element to edit its properties
         </p>
       </div>
@@ -727,112 +832,81 @@ function PropertiesPanel({
 
       <div className="space-y-4">
         {/* Layer Controls */}
-        <div>
-          <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
-            Layer Order
-          </label>
-          <div className="flex gap-1">
-            <button
-              onClick={() => moveElement("toFront")}
-              className="flex-1 px-2 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded text-xs"
-              title="Bring to Front"
-            >
-              ⬆️ Front
-            </button>
-            <button
-              onClick={() => moveElement("forward")}
-              className="flex-1 px-2 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded text-xs"
-              title="Bring Forward"
-            >
-              ↗️ Up
-            </button>
-            <button
-              onClick={() => moveElement("backward")}
-              className="flex-1 px-2 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded text-xs"
-              title="Send Backward"
-            >
-              ↙️ Down
-            </button>
-            <button
-              onClick={() => moveElement("toBack")}
-              className="flex-1 px-2 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded text-xs"
-              title="Send to Back"
-            >
-              ⬇️ Back
-            </button>
+        <div className="section">
+          <div className="label-row mb-2">
+            <label className="text-sm font-medium text-gray-800 dark:text-gray-200">Layer Order</label>
+          </div>
+          <div className="segmented">
+            <button onClick={() => moveElement("toFront")} className="icon-btn" title="Bring to Front"><IconToFront /></button>
+            <button onClick={() => moveElement("forward")} className="icon-btn" title="Bring Forward"><IconForward /></button>
+            <button onClick={() => moveElement("backward")} className="icon-btn" title="Send Backward"><IconBackward /></button>
+            <button onClick={() => moveElement("toBack")} className="icon-btn" title="Send to Back"><IconToBack /></button>
           </div>
         </div>
 
-        <div>
+        <div className="section">
           <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
             Fill Color
           </label>
-          <div className="flex gap-2">
-            <input
-              type="color"
-              value={selectedElement.fill}
-              onChange={(e) => updateProperty("fill", e.target.value)}
-              className="w-12 h-10 rounded border border-gray-300 dark:border-gray-600"
-            />
-            <input
-              type="text"
-              value={selectedElement.fill}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (/^#([0-9A-F]{3}){1,2}$/i.test(value) || value === "") {
-                  updateProperty("fill", value);
-                }
-              }}
-              className="flex-1 px-3 py-2 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm font-mono"
-              placeholder="#000000"
-            />
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="swatch" style={{ backgroundColor: selectedElement.fill }} title={selectedElement.fill} />
+            <span className="text-[11px] font-mono text-gray-700 dark:text-gray-300">{selectedElement.fill}</span>
             <button
               onClick={() => navigator.clipboard.writeText(selectedElement.fill)}
-              className="px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded text-xs"
+              className="btn-ghost"
               title="Copy color"
             >
               📋
             </button>
           </div>
+          <input
+            type="text"
+            value={selectedElement.fill}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (/^#([0-9A-F]{3}){1,2}$/i.test(value) || value === "") {
+                updateProperty("fill", value);
+              }
+            }}
+            className="field w-full text-sm font-mono"
+            placeholder="#3b82f6"
+          />
         </div>
 
-        <div>
+        <div className="section">
           <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
             Stroke Color
           </label>
-          <div className="flex gap-2">
-            <input
-              type="color"
-              value={selectedElement.stroke}
-              onChange={(e) => updateProperty("stroke", e.target.value)}
-              className="w-12 h-10 rounded border border-gray-300 dark:border-gray-600"
-            />
-            <input
-              type="text"
-              value={selectedElement.stroke}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (/^#([0-9A-F]{3}){1,2}$/i.test(value) || value === "") {
-                  updateProperty("stroke", value);
-                }
-              }}
-              className="flex-1 px-3 py-2 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm font-mono"
-              placeholder="#000000"
-            />
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="swatch" style={{ backgroundColor: selectedElement.stroke }} title={selectedElement.stroke} />
+            <span className="text-[11px] font-mono text-gray-700 dark:text-gray-300">{selectedElement.stroke}</span>
             <button
               onClick={() => navigator.clipboard.writeText(selectedElement.stroke)}
-              className="px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded text-xs"
+              className="btn-ghost"
               title="Copy color"
             >
               📋
             </button>
           </div>
+          <input
+            type="text"
+            value={selectedElement.stroke}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (/^#([0-9A-F]{3}){1,2}$/i.test(value) || value === "") {
+                updateProperty("stroke", value);
+              }
+            }}
+            className="field w-full text-sm font-mono"
+            placeholder="#000000"
+          />
         </div>
 
-        <div>
-          <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-            Stroke Width
-          </label>
+        <div className="section">
+          <div className="label-row mb-1">
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Stroke Width</label>
+            <span className="value-badge">{selectedElement.strokeWidth}px</span>
+          </div>
           <div className="flex gap-2 items-center">
             <input
               type="range"
@@ -843,26 +917,29 @@ function PropertiesPanel({
               onChange={(e) =>
                 updateProperty("strokeWidth", parseInt(e.target.value))
               }
-              className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+              className="slider flex-1"
             />
-            <input
-              type="number"
-              min="0"
-              max="50"
-              value={selectedElement.strokeWidth}
-              onChange={(e) =>
-                updateProperty("strokeWidth", parseInt(e.target.value) || 0)
-              }
-              className="w-16 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm text-center"
-            />
-            <span className="text-xs text-gray-500 dark:text-gray-400">px</span>
+            <div className="input-wrap w-20">
+              <input
+                type="number"
+                min="0"
+                max="50"
+                value={selectedElement.strokeWidth}
+                onChange={(e) =>
+                  updateProperty("strokeWidth", parseInt(e.target.value) || 0)
+                }
+                className="field w-full text-sm text-center no-spin"
+              />
+              <span className="suffix">px</span>
+            </div>
           </div>
         </div>
 
-        <div>
-          <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-            X Position
-          </label>
+        <div className="section">
+          <div className="label-row mb-1">
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">X Position</label>
+            <span className="value-badge">{Math.round(selectedElement.x)}px</span>
+          </div>
           <div className="flex gap-2 items-center">
             <input
               type="range"
@@ -871,22 +948,25 @@ function PropertiesPanel({
               step="5"
               value={selectedElement.x}
               onChange={(e) => updateProperty("x", parseInt(e.target.value))}
-              className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+              className="slider flex-1"
             />
-            <input
-              type="number"
-              value={Math.round(selectedElement.x)}
-              onChange={(e) => updateProperty("x", parseInt(e.target.value) || 0)}
-              className="w-20 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm text-center"
-            />
-            <span className="text-xs text-gray-500 dark:text-gray-400">px</span>
+            <div className="input-wrap w-24">
+              <input
+                type="number"
+                value={Math.round(selectedElement.x)}
+                onChange={(e) => updateProperty("x", parseInt(e.target.value) || 0)}
+                className="field w-full text-sm text-center no-spin"
+              />
+              <span className="suffix">px</span>
+            </div>
           </div>
         </div>
 
-        <div>
-          <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-            Y Position
-          </label>
+        <div className="section">
+          <div className="label-row mb-1">
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Y Position</label>
+            <span className="value-badge">{Math.round(selectedElement.y)}px</span>
+          </div>
           <div className="flex gap-2 items-center">
             <input
               type="range"
@@ -895,23 +975,26 @@ function PropertiesPanel({
               step="5"
               value={selectedElement.y}
               onChange={(e) => updateProperty("y", parseInt(e.target.value))}
-              className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+              className="slider flex-1"
             />
-            <input
-              type="number"
-              value={Math.round(selectedElement.y)}
-              onChange={(e) => updateProperty("y", parseInt(e.target.value) || 0)}
-              className="w-20 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm text-center"
-            />
-            <span className="text-xs text-gray-500 dark:text-gray-400">px</span>
+            <div className="input-wrap w-24">
+              <input
+                type="number"
+                value={Math.round(selectedElement.y)}
+                onChange={(e) => updateProperty("y", parseInt(e.target.value) || 0)}
+                className="field w-full text-sm text-center no-spin"
+              />
+              <span className="suffix">px</span>
+            </div>
           </div>
         </div>
 
         {selectedElement.type === "circle" && (
-          <div>
-            <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-              Radius
-            </label>
+          <div className="section">
+            <div className="label-row mb-1">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Radius</label>
+              <span className="value-badge">{Math.round(selectedElement.radius || 0)}px</span>
+            </div>
             <div className="flex gap-2 items-center">
               <input
                 type="range"
@@ -922,28 +1005,31 @@ function PropertiesPanel({
                 onChange={(e) =>
                   updateProperty("radius", parseInt(e.target.value))
                 }
-                className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+                className="slider flex-1"
               />
-              <input
-                type="number"
-                min="1"
-                value={Math.round(selectedElement.radius || 0)}
-                onChange={(e) =>
-                  updateProperty("radius", parseInt(e.target.value) || 1)
-                }
-                className="w-16 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm text-center"
-              />
-              <span className="text-xs text-gray-500 dark:text-gray-400">px</span>
+              <div className="input-wrap w-24">
+                <input
+                  type="number"
+                  min="1"
+                  value={Math.round(selectedElement.radius || 0)}
+                  onChange={(e) =>
+                    updateProperty("radius", parseInt(e.target.value) || 1)
+                  }
+                  className="field w-full text-sm text-center no-spin"
+                />
+                <span className="suffix">px</span>
+              </div>
             </div>
           </div>
         )}
 
         {selectedElement.type === "rectangle" && (
           <>
-            <div>
-              <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-                Width
-              </label>
+            <div className="section">
+              <div className="label-row mb-1">
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Width</label>
+                <span className="value-badge">{Math.round(selectedElement.width || 0)}px</span>
+              </div>
               <div className="flex gap-2 items-center">
                 <input
                   type="range"
@@ -954,24 +1040,27 @@ function PropertiesPanel({
                   onChange={(e) =>
                     updateProperty("width", parseInt(e.target.value))
                   }
-                  className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+                  className="slider flex-1"
                 />
-                <input
-                  type="number"
-                  min="1"
-                  value={Math.round(selectedElement.width || 0)}
-                  onChange={(e) =>
-                    updateProperty("width", parseInt(e.target.value) || 1)
-                  }
-                  className="w-16 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm text-center"
-                />
-                <span className="text-xs text-gray-500 dark:text-gray-400">px</span>
+                <div className="input-wrap w-24">
+                  <input
+                    type="number"
+                    min="1"
+                    value={Math.round(selectedElement.width || 0)}
+                    onChange={(e) =>
+                      updateProperty("width", parseInt(e.target.value) || 1)
+                    }
+                    className="field w-full text-sm text-center no-spin"
+                  />
+                  <span className="suffix">px</span>
+                </div>
               </div>
             </div>
-            <div>
-              <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-                Height
-              </label>
+            <div className="section">
+              <div className="label-row mb-1">
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Height</label>
+                <span className="value-badge">{Math.round(selectedElement.height || 0)}px</span>
+              </div>
               <div className="flex gap-2 items-center">
                 <input
                   type="range"
@@ -982,18 +1071,20 @@ function PropertiesPanel({
                   onChange={(e) =>
                     updateProperty("height", parseInt(e.target.value))
                   }
-                  className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+                  className="slider flex-1"
                 />
-                <input
-                  type="number"
-                  min="1"
-                  value={Math.round(selectedElement.height || 0)}
-                  onChange={(e) =>
-                    updateProperty("height", parseInt(e.target.value) || 1)
-                  }
-                  className="w-16 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm text-center"
-                />
-                <span className="text-xs text-gray-500 dark:text-gray-400">px</span>
+                <div className="input-wrap w-24">
+                  <input
+                    type="number"
+                    min="1"
+                    value={Math.round(selectedElement.height || 0)}
+                    onChange={(e) =>
+                      updateProperty("height", parseInt(e.target.value) || 1)
+                    }
+                    className="field w-full text-sm text-center no-spin"
+                  />
+                  <span className="suffix">px</span>
+                </div>
               </div>
             </div>
           </>
@@ -1001,10 +1092,11 @@ function PropertiesPanel({
 
         {selectedElement.type === "line" && (
           <>
-            <div>
-              <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-                End X
-              </label>
+            <div className="section">
+              <div className="label-row mb-1">
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">End X</label>
+                <span className="value-badge">{Math.round(selectedElement.x2 || 0)}px</span>
+              </div>
               <div className="flex gap-2 items-center">
                 <input
                   type="range"
@@ -1013,21 +1105,24 @@ function PropertiesPanel({
                   step="5"
                   value={selectedElement.x2 || 0}
                   onChange={(e) => updateProperty("x2", parseInt(e.target.value))}
-                  className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+                  className="slider flex-1"
                 />
-                <input
-                  type="number"
-                  value={Math.round(selectedElement.x2 || 0)}
-                  onChange={(e) => updateProperty("x2", parseInt(e.target.value) || 0)}
-                  className="w-20 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm text-center"
-                />
-                <span className="text-xs text-gray-500 dark:text-gray-400">px</span>
+                <div className="input-wrap w-24">
+                  <input
+                    type="number"
+                    value={Math.round(selectedElement.x2 || 0)}
+                    onChange={(e) => updateProperty("x2", parseInt(e.target.value) || 0)}
+                    className="field w-full text-sm text-center no-spin"
+                  />
+                  <span className="suffix">px</span>
+                </div>
               </div>
             </div>
-            <div>
-              <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-                End Y
-              </label>
+            <div className="section">
+              <div className="label-row mb-1">
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">End Y</label>
+                <span className="value-badge">{Math.round(selectedElement.y2 || 0)}px</span>
+              </div>
               <div className="flex gap-2 items-center">
                 <input
                   type="range"
@@ -1036,18 +1131,255 @@ function PropertiesPanel({
                   step="5"
                   value={selectedElement.y2 || 0}
                   onChange={(e) => updateProperty("y2", parseInt(e.target.value))}
-                  className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+                  className="slider flex-1"
                 />
-                <input
-                  type="number"
-                  value={Math.round(selectedElement.y2 || 0)}
-                  onChange={(e) => updateProperty("y2", parseInt(e.target.value) || 0)}
-                  className="w-20 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm text-center"
-                />
-                <span className="text-xs text-gray-500 dark:text-gray-400">px</span>
+                <div className="input-wrap w-24">
+                  <input
+                    type="number"
+                    value={Math.round(selectedElement.y2 || 0)}
+                    onChange={(e) => updateProperty("y2", parseInt(e.target.value) || 0)}
+                    className="field w-full text-sm text-center no-spin"
+                  />
+                  <span className="suffix">px</span>
+                </div>
               </div>
             </div>
           </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Compact floating inspector for selected element
+function FloatingInspector({
+  element,
+  onUpdate,
+  onClose,
+}: {
+  element: SVGElement;
+  onUpdate: (el: SVGElement) => void;
+  onClose: () => void;
+}) {
+  const update = (key: keyof SVGElement, value: any) => onUpdate({ ...element, [key]: value });
+  const [fillText, setFillText] = React.useState(element.fill);
+  const [strokeText, setStrokeText] = React.useState(element.stroke);
+
+  React.useEffect(() => {
+    setFillText(element.fill);
+    setStrokeText(element.stroke);
+  }, [element.id, element.fill, element.stroke]);
+
+  const isHex = (v: string) => /^#([0-9A-Fa-f]{3}){1,2}$/.test(v);
+  const commitColor = (kind: "fill" | "stroke") => {
+    const v = kind === "fill" ? fillText : strokeText;
+    if (isHex(v)) {
+      update(kind, v);
+    } else {
+      // Revert if invalid
+      if (kind === "fill") setFillText(element.fill);
+      else setStrokeText(element.stroke);
+    }
+  };
+  return (
+    <div className="glass rounded-xl shadow-xl p-3 w-[280px] text-sm">
+      <div className="flex items-center justify-between mb-2">
+        <div className="font-medium capitalize text-gray-800 dark:text-gray-100">{element.type}</div>
+        <button className="btn-ghost h-8 w-8 rounded-md" onClick={onClose} title="Close">×</button>
+      </div>
+      <div className="space-y-3">
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-xs text-gray-600 dark:text-gray-300">Fill</span>
+            <div className="flex items-center gap-2">
+              <div className="swatch" style={{ backgroundColor: element.fill }} />
+            </div>
+          </div>
+          <input
+            type="text"
+            value={fillText}
+            onChange={(e) => setFillText(e.target.value)}
+            onBlur={() => commitColor("fill")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") commitColor("fill");
+              if (e.key === "Escape") setFillText(element.fill);
+            }}
+            className="field w-full text-xs font-mono"
+            placeholder="#000000"
+          />
+          <div className="mt-2 flex items-center gap-2">
+            <span className="text-xs w-24 text-gray-600 dark:text-gray-300">Fill Opacity</span>
+            <div className="input-wrap w-20">
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={Math.round((element.fillOpacity ?? 1) * 100)}
+                onChange={(e) => update("fillOpacity", Math.min(100, Math.max(0, parseInt(e.target.value) || 0)) / 100)}
+                className="field w-full text-xs text-center no-spin"
+              />
+              <span className="suffix">%</span>
+            </div>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={Math.round((element.fillOpacity ?? 1) * 100)}
+            onChange={(e) => update("fillOpacity", parseInt(e.target.value) / 100)}
+            className="slider w-full mt-1"
+          />
+        </div>
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-xs text-gray-600 dark:text-gray-300">Stroke</span>
+            <div className="swatch" style={{ backgroundColor: element.stroke }} />
+          </div>
+          <input
+            type="text"
+            value={strokeText}
+            onChange={(e) => setStrokeText(e.target.value)}
+            onBlur={() => commitColor("stroke")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") commitColor("stroke");
+              if (e.key === "Escape") setStrokeText(element.stroke);
+            }}
+            className="field w-full text-xs font-mono"
+            placeholder="#1e40af"
+          />
+          <div className="mt-2 flex items-center gap-2">
+            <span className="text-xs w-24 text-gray-600 dark:text-gray-300">Stroke Opacity</span>
+            <div className="input-wrap w-20">
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={Math.round((element.strokeOpacity ?? 1) * 100)}
+                onChange={(e) => update("strokeOpacity", Math.min(100, Math.max(0, parseInt(e.target.value) || 0)) / 100)}
+                className="field w-full text-xs text-center no-spin"
+              />
+              <span className="suffix">%</span>
+            </div>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={Math.round((element.strokeOpacity ?? 1) * 100)}
+            onChange={(e) => update("strokeOpacity", parseInt(e.target.value) / 100)}
+            className="slider w-full mt-1"
+          />
+        </div>
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-xs text-gray-600 dark:text-gray-300">Stroke Width</span>
+            <div className="input-wrap w-20">
+              <input
+                type="number"
+                min={0}
+                max={50}
+                value={element.strokeWidth}
+                onChange={(e) => update("strokeWidth", parseInt(e.target.value) || 0)}
+                className="field w-full text-xs text-center no-spin"
+              />
+              <span className="suffix">px</span>
+            </div>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={20}
+            step={1}
+            value={element.strokeWidth}
+            onChange={(e) => update("strokeWidth", parseInt(e.target.value))}
+            className="slider w-full"
+          />
+        </div>
+        {element.type === "circle" && (
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs text-gray-600 dark:text-gray-300">Radius</span>
+              <div className="input-wrap w-24">
+                <input
+                  type="number"
+                  min={1}
+                  value={Math.round(element.radius || 0)}
+                  onChange={(e) => update("radius", parseInt(e.target.value) || 1)}
+                  className="field w-full text-xs text-center no-spin"
+                />
+                <span className="suffix">px</span>
+              </div>
+            </div>
+            <input
+              type="range"
+              min={1}
+              max={200}
+              step={1}
+              value={element.radius || 0}
+              onChange={(e) => update("radius", parseInt(e.target.value))}
+              className="slider w-full"
+            />
+          </div>
+        )}
+        {element.type === "rectangle" && (
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <div className="text-xs mb-1 text-gray-600 dark:text-gray-300">W</div>
+              <div className="input-wrap w-full">
+                <input
+                  type="number"
+                  min={1}
+                  value={Math.round(element.width || 0)}
+                  onChange={(e) => update("width", parseInt(e.target.value) || 1)}
+                  className="field w-full text-xs text-center no-spin"
+                />
+                <span className="suffix">px</span>
+              </div>
+            </div>
+            <div>
+              <div className="text-xs mb-1 text-gray-600 dark:text-gray-300">H</div>
+              <div className="input-wrap w-full">
+                <input
+                  type="number"
+                  min={1}
+                  value={Math.round(element.height || 0)}
+                  onChange={(e) => update("height", parseInt(e.target.value) || 1)}
+                  className="field w-full text-xs text-center no-spin"
+                />
+                <span className="suffix">px</span>
+              </div>
+            </div>
+          </div>
+        )}
+        {element.type === "line" && (
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <div className="text-xs mb-1 text-gray-600 dark:text-gray-300">X2</div>
+              <div className="input-wrap w-full">
+                <input
+                  type="number"
+                  value={Math.round(element.x2 || 0)}
+                  onChange={(e) => update("x2", parseInt(e.target.value) || 0)}
+                  className="field w-full text-xs text-center no-spin"
+                />
+                <span className="suffix">px</span>
+              </div>
+            </div>
+            <div>
+              <div className="text-xs mb-1 text-gray-600 dark:text-gray-300">Y2</div>
+              <div className="input-wrap w-full">
+                <input
+                  type="number"
+                  value={Math.round(element.y2 || 0)}
+                  onChange={(e) => update("y2", parseInt(e.target.value) || 0)}
+                  className="field w-full text-xs text-center no-spin"
+                />
+                <span className="suffix">px</span>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </div>
