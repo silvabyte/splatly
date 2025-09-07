@@ -238,9 +238,11 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
   ) => {
     const [isDrawing, setIsDrawing] = useState(false);
     const [isPanning, setIsPanning] = useState(false);
+    const [isDragging, setIsDragging] = useState(false);
     const [startPoint, setStartPoint] = useState({ x: 0, y: 0 });
     const [currentPoint, setCurrentPoint] = useState({ x: 0, y: 0 });
     const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
+    const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
 
     const screenToSVG = (clientX: number, clientY: number, rect: DOMRect) => {
       const x =
@@ -289,12 +291,40 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
         const rect = e.currentTarget.getBoundingClientRect();
         const svgPoint = screenToSVG(e.clientX, e.clientY, rect);
         setCurrentPoint(svgPoint);
+      } else if (isDragging && selectedElement) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const svgPoint = screenToSVG(e.clientX, e.clientY, rect);
+        
+        const element = elements.find(el => el.id === selectedElement);
+        if (element) {
+          const newX = svgPoint.x - dragOffset.x;
+          const newY = svgPoint.y - dragOffset.y;
+          
+          let updatedElement = { ...element, x: newX, y: newY };
+          
+          // For lines, we need to move both points
+          if (element.type === "line") {
+            const deltaX = newX - element.x;
+            const deltaY = newY - element.y;
+            updatedElement.x2 = (element.x2 || 0) + deltaX;
+            updatedElement.y2 = (element.y2 || 0) + deltaY;
+          }
+          
+          onElementsChange(elements.map(el => 
+            el.id === selectedElement ? updatedElement : el
+          ));
+        }
       }
     };
 
     const handleMouseUp = (e: React.MouseEvent<SVGSVGElement>) => {
       if (isPanning) {
         setIsPanning(false);
+        return;
+      }
+
+      if (isDragging) {
+        setIsDragging(false);
         return;
       }
 
@@ -483,11 +513,23 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                     stroke={element.stroke}
                     strokeWidth={element.strokeWidth}
                     {...selectionProps}
+                    onMouseDown={(e) => {
+                      e.stopPropagation();
+                      if (activeTool === "select" && !isSpacePressed) {
+                        onSelectedElementChange(element.id);
+                        setIsDragging(true);
+                        const rect = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
+                        const svgPoint = screenToSVG(e.clientX, e.clientY, rect);
+                        setDragOffset({ x: svgPoint.x - element.x, y: svgPoint.y - element.y });
+                      }
+                    }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onSelectedElementChange(element.id);
+                      if (!isDragging) {
+                        onSelectedElementChange(element.id);
+                      }
                     }}
-                    className="cursor-pointer"
+                    className={`${activeTool === "select" ? "cursor-move" : "cursor-pointer"}`}
                   />
                 );
               case "rectangle":
@@ -502,11 +544,23 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                     stroke={element.stroke}
                     strokeWidth={element.strokeWidth}
                     {...selectionProps}
+                    onMouseDown={(e) => {
+                      e.stopPropagation();
+                      if (activeTool === "select" && !isSpacePressed) {
+                        onSelectedElementChange(element.id);
+                        setIsDragging(true);
+                        const rect = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
+                        const svgPoint = screenToSVG(e.clientX, e.clientY, rect);
+                        setDragOffset({ x: svgPoint.x - element.x, y: svgPoint.y - element.y });
+                      }
+                    }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onSelectedElementChange(element.id);
+                      if (!isDragging) {
+                        onSelectedElementChange(element.id);
+                      }
                     }}
-                    className="cursor-pointer"
+                    className={`${activeTool === "select" ? "cursor-move" : "cursor-pointer"}`}
                   />
                 );
               case "line":
@@ -520,11 +574,23 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                     stroke={element.stroke}
                     strokeWidth={element.strokeWidth}
                     {...selectionProps}
+                    onMouseDown={(e) => {
+                      e.stopPropagation();
+                      if (activeTool === "select" && !isSpacePressed) {
+                        onSelectedElementChange(element.id);
+                        setIsDragging(true);
+                        const rect = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
+                        const svgPoint = screenToSVG(e.clientX, e.clientY, rect);
+                        setDragOffset({ x: svgPoint.x - element.x, y: svgPoint.y - element.y });
+                      }
+                    }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onSelectedElementChange(element.id);
+                      if (!isDragging) {
+                        onSelectedElementChange(element.id);
+                      }
                     }}
-                    className="cursor-pointer"
+                    className={`${activeTool === "select" ? "cursor-move" : "cursor-pointer"}`}
                   />
                 );
               default:
