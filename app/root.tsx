@@ -21,6 +21,34 @@ export const links: Route.LinksFunction = () => [
     rel: "stylesheet",
     href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
   },
+  // Icons
+  // Use PNG favicon everywhere; add cache-busting query to avoid stale caches
+  { rel: "icon", href: "/splatly_favicon.png?v=1", type: "image/png" },
+  { rel: "shortcut icon", href: "/splatly_favicon.png?v=1", type: "image/png" },
+  { rel: "apple-touch-icon", href: "/splatly_favicon.png?v=1" },
+  { rel: "manifest", href: "/manifest.webmanifest" },
+];
+
+export const meta: Route.MetaFunction = () => [
+  { title: "Splatly — SVG Editor" },
+  { name: "description", content: "Create icons and visualizations with SVG" },
+  { name: "application-name", content: "Splatly" },
+  { name: "apple-mobile-web-app-title", content: "Splatly" },
+  { name: "apple-mobile-web-app-capable", content: "yes" },
+  { name: "mobile-web-app-capable", content: "yes" },
+  { name: "format-detection", content: "telephone=no" },
+  { name: "theme-color", content: "#0b1020", media: "(prefers-color-scheme: dark)" },
+  { name: "theme-color", content: "#f5f7ff", media: "(prefers-color-scheme: light)" },
+  // Open Graph
+  { property: "og:type", content: "website" },
+  { property: "og:title", content: "Splatly — SVG Editor" },
+  { property: "og:description", content: "Create icons and visualizations with SVG" },
+  { property: "og:image", content: "/splatly_logo.png" },
+  // Twitter
+  { name: "twitter:card", content: "summary_large_image" },
+  { name: "twitter:title", content: "Splatly — SVG Editor" },
+  { name: "twitter:description", content: "Create icons and visualizations with SVG" },
+  { name: "twitter:image", content: "/splatly_logo.png" },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {

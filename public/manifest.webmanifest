@@ -1,0 +1,24 @@
+{
+  "name": "Splatly",
+  "short_name": "Splatly",
+  "description": "Create icons and visualizations with SVG",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f7ff",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/splatly_favicon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/splatly_favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
+

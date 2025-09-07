@@ -1,0 +1,10 @@
+{
+  "apps": [
+    {
+      "name": "splatly",
+      "source_dir": "build/client",
+      "description": "svg maker and such",
+      "enabled": true
+    }
+  ]
+}

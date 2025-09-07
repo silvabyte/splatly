@@ -140,6 +140,7 @@ export function SVGEditor() {
     <div className="h-screen w-screen flex">
       {/* Tool Dock - Left Side */}
       <div className="w-16 m-6 glass dock flex flex-col items-center py-3 space-y-2">
+        <img src="/splatly_favicon.png" alt="Splatly" className="w-10 h-10 rounded-xl mb-2 select-none pointer-events-none" />
         <ToolButton
           icon={<IconSelect />}
           isActive={activeTool === "select"}
