@@ -640,24 +640,66 @@ function PropertiesPanel({
           <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
             Fill Color
           </label>
-          <input
-            type="color"
-            value={selectedElement.fill}
-            onChange={(e) => updateProperty("fill", e.target.value)}
-            className="w-full h-10 rounded border border-gray-300 dark:border-gray-600"
-          />
+          <div className="flex gap-2">
+            <input
+              type="color"
+              value={selectedElement.fill}
+              onChange={(e) => updateProperty("fill", e.target.value)}
+              className="w-12 h-10 rounded border border-gray-300 dark:border-gray-600"
+            />
+            <input
+              type="text"
+              value={selectedElement.fill}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (/^#([0-9A-F]{3}){1,2}$/i.test(value) || value === "") {
+                  updateProperty("fill", value);
+                }
+              }}
+              className="flex-1 px-3 py-2 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm font-mono"
+              placeholder="#000000"
+            />
+            <button
+              onClick={() => navigator.clipboard.writeText(selectedElement.fill)}
+              className="px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded text-xs"
+              title="Copy color"
+            >
+              📋
+            </button>
+          </div>
         </div>
 
         <div>
           <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
             Stroke Color
           </label>
-          <input
-            type="color"
-            value={selectedElement.stroke}
-            onChange={(e) => updateProperty("stroke", e.target.value)}
-            className="w-full h-10 rounded border border-gray-300 dark:border-gray-600"
-          />
+          <div className="flex gap-2">
+            <input
+              type="color"
+              value={selectedElement.stroke}
+              onChange={(e) => updateProperty("stroke", e.target.value)}
+              className="w-12 h-10 rounded border border-gray-300 dark:border-gray-600"
+            />
+            <input
+              type="text"
+              value={selectedElement.stroke}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (/^#([0-9A-F]{3}){1,2}$/i.test(value) || value === "") {
+                  updateProperty("stroke", value);
+                }
+              }}
+              className="flex-1 px-3 py-2 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm font-mono"
+              placeholder="#000000"
+            />
+            <button
+              onClick={() => navigator.clipboard.writeText(selectedElement.stroke)}
+              className="px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded text-xs"
+              title="Copy color"
+            >
+              📋
+            </button>
+          </div>
         </div>
 
         <div>
