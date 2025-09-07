@@ -704,67 +704,110 @@ function PropertiesPanel({
 
         <div>
           <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-            Stroke Width: {selectedElement.strokeWidth}px
+            Stroke Width
           </label>
-          <input
-            type="range"
-            min="0"
-            max="20"
-            step="1"
-            value={selectedElement.strokeWidth}
-            onChange={(e) =>
-              updateProperty("strokeWidth", parseInt(e.target.value))
-            }
-            className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
-          />
+          <div className="flex gap-2 items-center">
+            <input
+              type="range"
+              min="0"
+              max="20"
+              step="1"
+              value={selectedElement.strokeWidth}
+              onChange={(e) =>
+                updateProperty("strokeWidth", parseInt(e.target.value))
+              }
+              className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+            />
+            <input
+              type="number"
+              min="0"
+              max="50"
+              value={selectedElement.strokeWidth}
+              onChange={(e) =>
+                updateProperty("strokeWidth", parseInt(e.target.value) || 0)
+              }
+              className="w-16 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm text-center"
+            />
+            <span className="text-xs text-gray-500 dark:text-gray-400">px</span>
+          </div>
         </div>
 
         <div>
           <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-            X Position: {Math.round(selectedElement.x)}
+            X Position
           </label>
-          <input
-            type="range"
-            min="-500"
-            max="1500"
-            step="5"
-            value={selectedElement.x}
-            onChange={(e) => updateProperty("x", parseInt(e.target.value))}
-            className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
-          />
+          <div className="flex gap-2 items-center">
+            <input
+              type="range"
+              min="-500"
+              max="1500"
+              step="5"
+              value={selectedElement.x}
+              onChange={(e) => updateProperty("x", parseInt(e.target.value))}
+              className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+            />
+            <input
+              type="number"
+              value={Math.round(selectedElement.x)}
+              onChange={(e) => updateProperty("x", parseInt(e.target.value) || 0)}
+              className="w-20 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm text-center"
+            />
+            <span className="text-xs text-gray-500 dark:text-gray-400">px</span>
+          </div>
         </div>
 
         <div>
           <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-            Y Position: {Math.round(selectedElement.y)}
+            Y Position
           </label>
-          <input
-            type="range"
-            min="-300"
-            max="900"
-            step="5"
-            value={selectedElement.y}
-            onChange={(e) => updateProperty("y", parseInt(e.target.value))}
-            className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
-          />
+          <div className="flex gap-2 items-center">
+            <input
+              type="range"
+              min="-300"
+              max="900"
+              step="5"
+              value={selectedElement.y}
+              onChange={(e) => updateProperty("y", parseInt(e.target.value))}
+              className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+            />
+            <input
+              type="number"
+              value={Math.round(selectedElement.y)}
+              onChange={(e) => updateProperty("y", parseInt(e.target.value) || 0)}
+              className="w-20 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm text-center"
+            />
+            <span className="text-xs text-gray-500 dark:text-gray-400">px</span>
+          </div>
         </div>
 
         {selectedElement.type === "circle" && (
           <div>
             <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-              Radius: {Math.round(selectedElement.radius || 0)}px
+              Radius
             </label>
-            <input
-              type="range"
-              min="1"
-              max="200"
-              step="1"
-              value={selectedElement.radius || 0}
-              onChange={(e) =>
-                updateProperty("radius", parseInt(e.target.value))
-              }
-              className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
-            />
+            <div className="flex gap-2 items-center">
+              <input
+                type="range"
+                min="1"
+                max="200"
+                step="1"
+                value={selectedElement.radius || 0}
+                onChange={(e) =>
+                  updateProperty("radius", parseInt(e.target.value))
+                }
+                className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+              />
+              <input
+                type="number"
+                min="1"
+                value={Math.round(selectedElement.radius || 0)}
+                onChange={(e) =>
+                  updateProperty("radius", parseInt(e.target.value) || 1)
+                }
+                className="w-16 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm text-center"
+              />
+              <span className="text-xs text-gray-500 dark:text-gray-400">px</span>
+            </div>
           </div>
         )}
 
@@ -772,35 +815,59 @@ function PropertiesPanel({
           <>
             <div>
               <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-                Width: {Math.round(selectedElement.width || 0)}px
+                Width
               </label>
-              <input
-                type="range"
-                min="1"
-                max="400"
-                step="1"
-                value={selectedElement.width || 0}
-                onChange={(e) =>
-                  updateProperty("width", parseInt(e.target.value))
-                }
-                className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
-              />
+              <div className="flex gap-2 items-center">
+                <input
+                  type="range"
+                  min="1"
+                  max="400"
+                  step="1"
+                  value={selectedElement.width || 0}
+                  onChange={(e) =>
+                    updateProperty("width", parseInt(e.target.value))
+                  }
+                  className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+                />
+                <input
+                  type="number"
+                  min="1"
+                  value={Math.round(selectedElement.width || 0)}
+                  onChange={(e) =>
+                    updateProperty("width", parseInt(e.target.value) || 1)
+                  }
+                  className="w-16 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm text-center"
+                />
+                <span className="text-xs text-gray-500 dark:text-gray-400">px</span>
+              </div>
             </div>
             <div>
               <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-                Height: {Math.round(selectedElement.height || 0)}px
+                Height
               </label>
-              <input
-                type="range"
-                min="1"
-                max="400"
-                step="1"
-                value={selectedElement.height || 0}
-                onChange={(e) =>
-                  updateProperty("height", parseInt(e.target.value))
-                }
-                className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
-              />
+              <div className="flex gap-2 items-center">
+                <input
+                  type="range"
+                  min="1"
+                  max="400"
+                  step="1"
+                  value={selectedElement.height || 0}
+                  onChange={(e) =>
+                    updateProperty("height", parseInt(e.target.value))
+                  }
+                  className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+                />
+                <input
+                  type="number"
+                  min="1"
+                  value={Math.round(selectedElement.height || 0)}
+                  onChange={(e) =>
+                    updateProperty("height", parseInt(e.target.value) || 1)
+                  }
+                  className="w-16 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm text-center"
+                />
+                <span className="text-xs text-gray-500 dark:text-gray-400">px</span>
+              </div>
             </div>
           </>
         )}
@@ -809,31 +876,49 @@ function PropertiesPanel({
           <>
             <div>
               <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-                End X: {Math.round(selectedElement.x2 || 0)}
+                End X
               </label>
-              <input
-                type="range"
-                min="-500"
-                max="1500"
-                step="5"
-                value={selectedElement.x2 || 0}
-                onChange={(e) => updateProperty("x2", parseInt(e.target.value))}
-                className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
-              />
+              <div className="flex gap-2 items-center">
+                <input
+                  type="range"
+                  min="-500"
+                  max="1500"
+                  step="5"
+                  value={selectedElement.x2 || 0}
+                  onChange={(e) => updateProperty("x2", parseInt(e.target.value))}
+                  className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+                />
+                <input
+                  type="number"
+                  value={Math.round(selectedElement.x2 || 0)}
+                  onChange={(e) => updateProperty("x2", parseInt(e.target.value) || 0)}
+                  className="w-20 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm text-center"
+                />
+                <span className="text-xs text-gray-500 dark:text-gray-400">px</span>
+              </div>
             </div>
             <div>
               <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-                End Y: {Math.round(selectedElement.y2 || 0)}
+                End Y
               </label>
-              <input
-                type="range"
-                min="-300"
-                max="900"
-                step="5"
-                value={selectedElement.y2 || 0}
-                onChange={(e) => updateProperty("y2", parseInt(e.target.value))}
-                className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
-              />
+              <div className="flex gap-2 items-center">
+                <input
+                  type="range"
+                  min="-300"
+                  max="900"
+                  step="5"
+                  value={selectedElement.y2 || 0}
+                  onChange={(e) => updateProperty("y2", parseInt(e.target.value))}
+                  className="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
+                />
+                <input
+                  type="number"
+                  value={Math.round(selectedElement.y2 || 0)}
+                  onChange={(e) => updateProperty("y2", parseInt(e.target.value) || 0)}
+                  className="w-20 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm text-center"
+                />
+                <span className="text-xs text-gray-500 dark:text-gray-400">px</span>
+              </div>
             </div>
           </>
         )}
