@@ -239,6 +239,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
     const [isDrawing, setIsDrawing] = useState(false);
     const [isPanning, setIsPanning] = useState(false);
     const [startPoint, setStartPoint] = useState({ x: 0, y: 0 });
+    const [currentPoint, setCurrentPoint] = useState({ x: 0, y: 0 });
     const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
 
     const screenToSVG = (clientX: number, clientY: number, rect: DOMRect) => {
@@ -263,6 +264,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
       } else {
         setIsDrawing(true);
         setStartPoint(svgPoint);
+        setCurrentPoint(svgPoint);
         onSelectedElementChange(null);
       }
     };
@@ -283,6 +285,10 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
         });
 
         setLastMousePos({ x: e.clientX, y: e.clientY });
+      } else if (isDrawing) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const svgPoint = screenToSVG(e.clientX, e.clientY, rect);
+        setCurrentPoint(svgPoint);
       }
     };
 
@@ -330,6 +336,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
 
       onElementsChange([...elements, newElement]);
       setIsDrawing(false);
+      setCurrentPoint({ x: 0, y: 0 });
     };
 
     const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
@@ -396,6 +403,62 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
             </pattern>
           </defs>
           <rect width="100%" height="100%" fill="url(#grid)" />
+
+          {/* Render Preview Shape */}
+          {isDrawing && (
+            (() => {
+              const previewProps = {
+                fill: "#3b82f6",
+                stroke: "#1e40af",
+                strokeWidth: 2,
+                opacity: 0.5,
+                strokeDasharray: "3,3",
+              };
+
+              switch (activeTool) {
+                case "circle":
+                  const radius = Math.sqrt(
+                    Math.pow(currentPoint.x - startPoint.x, 2) +
+                      Math.pow(currentPoint.y - startPoint.y, 2),
+                  );
+                  return (
+                    <circle
+                      cx={startPoint.x}
+                      cy={startPoint.y}
+                      r={Math.max(radius, 1)}
+                      {...previewProps}
+                    />
+                  );
+                case "rectangle":
+                  const width = Math.abs(currentPoint.x - startPoint.x);
+                  const height = Math.abs(currentPoint.y - startPoint.y);
+                  const x = Math.min(startPoint.x, currentPoint.x);
+                  const y = Math.min(startPoint.y, currentPoint.y);
+                  return (
+                    <rect
+                      x={x}
+                      y={y}
+                      width={width}
+                      height={height}
+                      {...previewProps}
+                    />
+                  );
+                case "line":
+                  return (
+                    <line
+                      x1={startPoint.x}
+                      y1={startPoint.y}
+                      x2={currentPoint.x}
+                      y2={currentPoint.y}
+                      {...previewProps}
+                      fill="none"
+                    />
+                  );
+                default:
+                  return null;
+              }
+            })()
+          )}
 
           {/* Render Elements */}
           {elements.map((element) => {
