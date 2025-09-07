@@ -51,6 +51,46 @@ export function SVGEditor() {
       } else if (e.key === "Escape") {
         setSelectedElement(null);
         setActiveTool("select");
+      } else if ((e.key === "]" || e.key === "}") && selectedElement) {
+        // Bring forward/to front - use same logic as side panel
+        const currentIndex = elements.findIndex(el => el.id === selectedElement);
+        if (currentIndex === -1) return;
+
+        let newElements = [...elements];
+        const element = newElements[currentIndex];
+
+        if (e.shiftKey) {
+          // Shift + ] = Bring to Front
+          newElements.splice(currentIndex, 1);
+          newElements.push(element);
+        } else {
+          // ] = Bring Forward
+          if (currentIndex < newElements.length - 1) {
+            [newElements[currentIndex], newElements[currentIndex + 1]] = 
+            [newElements[currentIndex + 1], newElements[currentIndex]];
+          }
+        }
+        setElements(newElements);
+      } else if ((e.key === "[" || e.key === "{") && selectedElement) {
+        // Send backward/to back - use same logic as side panel
+        const currentIndex = elements.findIndex(el => el.id === selectedElement);
+        if (currentIndex === -1) return;
+
+        let newElements = [...elements];
+        const element = newElements[currentIndex];
+
+        if (e.shiftKey) {
+          // Shift + [ = Send to Back
+          newElements.splice(currentIndex, 1);
+          newElements.unshift(element);
+        } else {
+          // [ = Send Backward
+          if (currentIndex > 0) {
+            [newElements[currentIndex], newElements[currentIndex - 1]] = 
+            [newElements[currentIndex - 1], newElements[currentIndex]];
+          }
+        }
+        setElements(newElements);
       }
     };
 
@@ -66,7 +106,7 @@ export function SVGEditor() {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  }, [selectedElement]);
+  }, [selectedElement, elements]);
 
   const exportSVG = () => {
     if (!svgRef.current) return;
@@ -157,6 +197,8 @@ export function SVGEditor() {
               ),
             );
           }}
+          elements={elements}
+          onElementsChange={setElements}
         />
 
         {/* Keyboard Shortcuts Help */}
@@ -173,6 +215,13 @@ export function SVGEditor() {
             <div>Esc - Deselect</div>
             <div>Scroll - Zoom in/out</div>
             <div>Space + Drag - Pan</div>
+            <div className="border-t border-gray-300 dark:border-gray-600 pt-1 mt-2">
+              <div className="font-medium mb-1">Layers:</div>
+              <div>] - Bring forward</div>
+              <div>[ - Send backward</div>
+              <div>Shift+] - Bring to front</div>
+              <div>Shift+[ - Send to back</div>
+            </div>
           </div>
         </div>
       </div>
@@ -606,11 +655,15 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
 interface PropertiesPanelProps {
   selectedElement: SVGElement | null;
   onElementChange: (element: SVGElement) => void;
+  elements: SVGElement[];
+  onElementsChange: (elements: SVGElement[]) => void;
 }
 
 function PropertiesPanel({
   selectedElement,
   onElementChange,
+  elements,
+  onElementsChange,
 }: PropertiesPanelProps) {
   if (!selectedElement) {
     return (
@@ -629,6 +682,43 @@ function PropertiesPanel({
     onElementChange({ ...selectedElement, [property]: value });
   };
 
+  const moveElement = (direction: "toFront" | "forward" | "backward" | "toBack") => {
+    const currentIndex = elements.findIndex(el => el.id === selectedElement.id);
+    if (currentIndex === -1) return;
+
+    let newElements = [...elements];
+    const element = newElements[currentIndex];
+
+    switch (direction) {
+      case "toFront":
+        // Remove from current position and add to end (front in SVG)
+        newElements.splice(currentIndex, 1);
+        newElements.push(element);
+        break;
+      case "forward":
+        // Move one step forward (towards end of array)
+        if (currentIndex < newElements.length - 1) {
+          [newElements[currentIndex], newElements[currentIndex + 1]] = 
+          [newElements[currentIndex + 1], newElements[currentIndex]];
+        }
+        break;
+      case "backward":
+        // Move one step backward (towards beginning of array)
+        if (currentIndex > 0) {
+          [newElements[currentIndex], newElements[currentIndex - 1]] = 
+          [newElements[currentIndex - 1], newElements[currentIndex]];
+        }
+        break;
+      case "toBack":
+        // Remove from current position and add to beginning (back in SVG)
+        newElements.splice(currentIndex, 1);
+        newElements.unshift(element);
+        break;
+    }
+
+    onElementsChange(newElements);
+  };
+
   return (
     <div className="p-4 h-full overflow-y-auto">
       <h2 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">
@@ -636,6 +726,43 @@ function PropertiesPanel({
       </h2>
 
       <div className="space-y-4">
+        {/* Layer Controls */}
+        <div>
+          <label className="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">
+            Layer Order
+          </label>
+          <div className="flex gap-1">
+            <button
+              onClick={() => moveElement("toFront")}
+              className="flex-1 px-2 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded text-xs"
+              title="Bring to Front"
+            >
+              ⬆️ Front
+            </button>
+            <button
+              onClick={() => moveElement("forward")}
+              className="flex-1 px-2 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded text-xs"
+              title="Bring Forward"
+            >
+              ↗️ Up
+            </button>
+            <button
+              onClick={() => moveElement("backward")}
+              className="flex-1 px-2 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded text-xs"
+              title="Send Backward"
+            >
+              ↙️ Down
+            </button>
+            <button
+              onClick={() => moveElement("toBack")}
+              className="flex-1 px-2 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded text-xs"
+              title="Send to Back"
+            >
+              ⬇️ Back
+            </button>
+          </div>
+        </div>
+
         <div>
           <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
             Fill Color
