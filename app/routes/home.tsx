@@ -1,13 +1,13 @@
 import type { Route } from "./+types/home";
-import { Welcome } from "../welcome/welcome";
+import { SVGEditor } from "../components/SVGEditor";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "New React Router App" },
-    { name: "description", content: "Welcome to React Router!" },
+    { title: "Splatly - SVG Editor" },
+    { name: "description", content: "Create icons and visualizations with SVG" },
   ];
 }
 
 export default function Home() {
-  return <Welcome />;
+  return <SVGEditor />;
 }
