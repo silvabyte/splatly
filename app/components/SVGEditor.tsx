@@ -662,56 +662,66 @@ function PropertiesPanel({
 
         <div>
           <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-            Stroke Width
+            Stroke Width: {selectedElement.strokeWidth}px
           </label>
           <input
-            type="number"
+            type="range"
+            min="0"
+            max="20"
+            step="1"
             value={selectedElement.strokeWidth}
             onChange={(e) =>
               updateProperty("strokeWidth", parseInt(e.target.value))
             }
-            className="w-full px-3 py-2 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-            min="0"
+            className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
           />
         </div>
 
         <div>
           <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-            X Position
+            X Position: {Math.round(selectedElement.x)}
           </label>
           <input
-            type="number"
-            value={Math.round(selectedElement.x)}
+            type="range"
+            min="-500"
+            max="1500"
+            step="5"
+            value={selectedElement.x}
             onChange={(e) => updateProperty("x", parseInt(e.target.value))}
-            className="w-full px-3 py-2 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+            className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
           />
         </div>
 
         <div>
           <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-            Y Position
+            Y Position: {Math.round(selectedElement.y)}
           </label>
           <input
-            type="number"
-            value={Math.round(selectedElement.y)}
+            type="range"
+            min="-300"
+            max="900"
+            step="5"
+            value={selectedElement.y}
             onChange={(e) => updateProperty("y", parseInt(e.target.value))}
-            className="w-full px-3 py-2 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+            className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
           />
         </div>
 
         {selectedElement.type === "circle" && (
           <div>
             <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-              Radius
+              Radius: {Math.round(selectedElement.radius || 0)}px
             </label>
             <input
-              type="number"
-              value={Math.round(selectedElement.radius || 0)}
+              type="range"
+              min="1"
+              max="200"
+              step="1"
+              value={selectedElement.radius || 0}
               onChange={(e) =>
                 updateProperty("radius", parseInt(e.target.value))
               }
-              className="w-full px-3 py-2 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-              min="1"
+              className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
             />
           </div>
         )}
@@ -720,30 +730,34 @@ function PropertiesPanel({
           <>
             <div>
               <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-                Width
+                Width: {Math.round(selectedElement.width || 0)}px
               </label>
               <input
-                type="number"
-                value={Math.round(selectedElement.width || 0)}
+                type="range"
+                min="1"
+                max="400"
+                step="1"
+                value={selectedElement.width || 0}
                 onChange={(e) =>
                   updateProperty("width", parseInt(e.target.value))
                 }
-                className="w-full px-3 py-2 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                min="1"
+                className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
               />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-                Height
+                Height: {Math.round(selectedElement.height || 0)}px
               </label>
               <input
-                type="number"
-                value={Math.round(selectedElement.height || 0)}
+                type="range"
+                min="1"
+                max="400"
+                step="1"
+                value={selectedElement.height || 0}
                 onChange={(e) =>
                   updateProperty("height", parseInt(e.target.value))
                 }
-                className="w-full px-3 py-2 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                min="1"
+                className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
               />
             </div>
           </>
@@ -753,24 +767,30 @@ function PropertiesPanel({
           <>
             <div>
               <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-                End X
+                End X: {Math.round(selectedElement.x2 || 0)}
               </label>
               <input
-                type="number"
-                value={Math.round(selectedElement.x2 || 0)}
+                type="range"
+                min="-500"
+                max="1500"
+                step="5"
+                value={selectedElement.x2 || 0}
                 onChange={(e) => updateProperty("x2", parseInt(e.target.value))}
-                className="w-full px-3 py-2 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
               />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">
-                End Y
+                End Y: {Math.round(selectedElement.y2 || 0)}
               </label>
               <input
-                type="number"
-                value={Math.round(selectedElement.y2 || 0)}
+                type="range"
+                min="-300"
+                max="900"
+                step="5"
+                value={selectedElement.y2 || 0}
                 onChange={(e) => updateProperty("y2", parseInt(e.target.value))}
-                className="w-full px-3 py-2 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700"
               />
             </div>
           </>
