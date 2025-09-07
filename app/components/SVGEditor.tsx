@@ -127,9 +127,9 @@ export function SVGEditor() {
   };
 
   return (
-    <div className="h-screen w-screen bg-gray-50 dark:bg-gray-900 flex">
+    <div className="h-screen w-screen flex">
       {/* Tool Dock - Left Side */}
-      <div className="w-16 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col items-center py-4 space-y-2">
+      <div className="w-16 m-6 glass dock flex flex-col items-center py-3 space-y-2">
         <ToolButton
           icon="👆"
           isActive={activeTool === "select"}
@@ -155,10 +155,10 @@ export function SVGEditor() {
           tooltip="Line (L)"
         />
 
-        <div className="border-t border-gray-200 dark:border-gray-600 w-full mt-4 pt-4">
+        <div className="border-t border-white/40 dark:border-white/10 w-full mt-3 pt-3">
           <button
             onClick={exportSVG}
-            className="w-12 h-12 rounded-lg flex items-center justify-center text-lg transition-colors relative group hover:bg-green-100 dark:hover:bg-green-900 text-green-600 dark:text-green-400"
+            className="tool-btn hover:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
             title="Export SVG"
           >
             💾
@@ -170,22 +170,25 @@ export function SVGEditor() {
       </div>
 
       {/* Canvas - Center */}
-      <div className="flex-1 relative overflow-hidden">
-        <SVGCanvas
-          elements={elements}
-          onElementsChange={setElements}
-          selectedElement={selectedElement}
-          onSelectedElementChange={setSelectedElement}
-          activeTool={activeTool}
-          viewBox={viewBox}
-          onViewBoxChange={setViewBox}
-          isSpacePressed={isSpacePressed}
-          ref={svgRef}
-        />
+      <div className="flex-1 m-6 relative">
+        <div className="panel glass w-full h-full overflow-hidden p-2">
+          <SVGCanvas
+            elements={elements}
+            onElementsChange={setElements}
+            selectedElement={selectedElement}
+            onSelectedElementChange={setSelectedElement}
+            activeTool={activeTool}
+            viewBox={viewBox}
+            onViewBoxChange={setViewBox}
+            isSpacePressed={isSpacePressed}
+            ref={svgRef}
+          />
+        </div>
       </div>
 
       {/* Properties Panel - Right Side */}
-      <div className="w-80 bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 flex flex-col">
+      <div className="w-80 m-6 panel glass flex flex-col overflow-hidden">
+        <div className="p-4 overflow-y-auto">
         <PropertiesPanel
           selectedElement={
             elements.find((el) => el.id === selectedElement) || null
@@ -202,11 +205,11 @@ export function SVGEditor() {
         />
 
         {/* Keyboard Shortcuts Help */}
-        <div className="mt-auto border-t border-gray-200 dark:border-gray-700 p-4">
+        <div className="mt-6 pt-4 border-t border-white/40 dark:border-white/10">
           <h3 className="text-sm font-medium mb-2 text-gray-900 dark:text-white">
             Shortcuts
           </h3>
-          <div className="text-xs space-y-1 text-gray-600 dark:text-gray-400">
+          <div className="text-xs space-y-1 text-gray-700 dark:text-gray-300">
             <div>V - Select tool</div>
             <div>C - Circle tool</div>
             <div>R - Rectangle tool</div>
@@ -215,7 +218,7 @@ export function SVGEditor() {
             <div>Esc - Deselect</div>
             <div>Scroll - Zoom in/out</div>
             <div>Space + Drag - Pan</div>
-            <div className="border-t border-gray-300 dark:border-gray-600 pt-1 mt-2">
+            <div className="border-t border-white/50 dark:border-white/10 pt-1 mt-2">
               <div className="font-medium mb-1">Layers:</div>
               <div>] - Bring forward</div>
               <div>[ - Send backward</div>
@@ -223,6 +226,7 @@ export function SVGEditor() {
               <div>Shift+[ - Send to back</div>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </div>
@@ -240,11 +244,7 @@ function ToolButton({ icon, isActive, onClick, tooltip }: ToolButtonProps) {
   return (
     <button
       onClick={onClick}
-      className={`w-12 h-12 rounded-lg flex items-center justify-center text-lg transition-colors relative group ${
-        isActive
-          ? "bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300"
-          : "hover:bg-gray-100 dark:hover:bg-gray-700"
-      }`}
+      className={`tool-btn group ${isActive ? "is-active" : "hover:bg-white/40 dark:hover:bg-white/5"}`}
       title={tooltip}
     >
       {icon}
@@ -447,7 +447,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
     };
 
     return (
-      <div className="w-full h-full bg-white dark:bg-gray-900">
+      <div className="w-full h-full">
         <svg
           ref={ref}
           className={`w-full h-full ${
@@ -476,7 +476,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
               <path
                 d="M 20 0 L 0 0 0 20"
                 fill="none"
-                stroke="#e5e7eb"
+                className="svg-grid-stroke"
                 strokeWidth="1"
               />
             </pattern>
@@ -1053,4 +1053,3 @@ function PropertiesPanel({
     </div>
   );
 }
-
