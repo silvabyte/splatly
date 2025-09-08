@@ -1,5 +1,16 @@
 import React, { useState, useEffect, useRef } from "react";
 
+// Default visual theme for new shapes
+const THEME = {
+  accent: "#4f46e5", // indigo-600
+  accentDark: "#4338ca", // indigo-700
+  fillAlpha: 0.12,
+  strokeAlpha: 0.95,
+  strokeWidth: 2,
+  cornerRadius: 12,
+  lineWidth: 3,
+};
+
 interface SVGElement {
   id: string;
   type: "circle" | "rectangle" | "line";
@@ -15,6 +26,7 @@ interface SVGElement {
   strokeWidth: number;
   fillOpacity?: number;
   strokeOpacity?: number;
+  rx?: number; // rectangle corner radius
 }
 
 type Tool = "select" | "circle" | "rectangle" | "line";
@@ -489,11 +501,11 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
         type: activeTool as any,
         x: startPoint.x,
         y: startPoint.y,
-        fill: "#3b82f6",
-        stroke: "#1e40af",
-        strokeWidth: 2,
-        fillOpacity: 1,
-        strokeOpacity: 1,
+        fill: THEME.accent,
+        stroke: THEME.accentDark,
+        strokeWidth: activeTool === "line" ? THEME.lineWidth : THEME.strokeWidth,
+        fillOpacity: activeTool === "line" ? 0 : THEME.fillAlpha,
+        strokeOpacity: THEME.strokeAlpha,
       };
 
       switch (activeTool) {
@@ -509,6 +521,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
           newElement.height = Math.abs(svgPoint.y - startPoint.y);
           newElement.x = Math.min(startPoint.x, svgPoint.x);
           newElement.y = Math.min(startPoint.y, svgPoint.y);
+          newElement.rx = THEME.cornerRadius;
           break;
         case "line":
           newElement.x2 = svgPoint.x;
@@ -569,7 +582,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
           onMouseUp={handleMouseUp}
           onWheel={handleWheel}
         >
-          {/* Grid Pattern */}
+          {/* Grid Pattern and shared filters */}
           <defs>
             <pattern
               id="grid"
@@ -584,6 +597,10 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                 strokeWidth="1"
               />
             </pattern>
+            <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="1" stdDeviation="1.5" floodOpacity="0.16" floodColor="#0b1020"/>
+              <feDropShadow dx="0" dy="6" stdDeviation="6" floodOpacity="0.06" floodColor="#0b1020"/>
+            </filter>
           </defs>
           <rect width="100%" height="100%" fill="url(#grid)" />
 
@@ -591,9 +608,9 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
           {isDrawing && (
             (() => {
               const previewProps = {
-                fill: "#3b82f6",
-                stroke: "#1e40af",
-                strokeWidth: 2,
+                fill: THEME.accent,
+                stroke: THEME.accentDark,
+                strokeWidth: THEME.strokeWidth,
                 opacity: 0.5,
                 strokeDasharray: "3,3",
               };
@@ -623,6 +640,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                       y={y}
                       width={width}
                       height={height}
+                      rx={THEME.cornerRadius}
                       {...previewProps}
                     />
                   );
@@ -633,7 +651,10 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                       y1={startPoint.y}
                       x2={currentPoint.x}
                       y2={currentPoint.y}
-                      {...previewProps}
+                      stroke={THEME.accentDark}
+                      strokeWidth={THEME.lineWidth}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
                       fill="none"
                     />
                   );
@@ -667,6 +688,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                     stroke={element.stroke}
                     strokeOpacity={element.strokeOpacity ?? 1}
                     strokeWidth={element.strokeWidth}
+                    filter="url(#softShadow)"
                     {...selectionProps}
                     onMouseDown={(e) => {
                       e.stopPropagation();
@@ -701,6 +723,8 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                     stroke={element.stroke}
                     strokeOpacity={element.strokeOpacity ?? 1}
                     strokeWidth={element.strokeWidth}
+                    rx={element.rx ?? THEME.cornerRadius}
+                    filter="url(#softShadow)"
                     {...selectionProps}
                     onMouseDown={(e) => {
                       e.stopPropagation();
@@ -732,7 +756,9 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                     y2={element.y2}
                     stroke={element.stroke}
                     strokeOpacity={element.strokeOpacity ?? 1}
-                    strokeWidth={element.strokeWidth}
+                    strokeWidth={THEME.lineWidth}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                     {...selectionProps}
                     onMouseDown={(e) => {
                       e.stopPropagation();
@@ -1357,6 +1383,30 @@ function FloatingInspector({
                 />
                 <span className="suffix">px</span>
               </div>
+            </div>
+            <div className="col-span-2">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs text-gray-600 dark:text-gray-300">Corner Radius</span>
+                <div className="input-wrap w-24">
+                  <input
+                    type="number"
+                    min={0}
+                    value={Math.round(element.rx ?? 0)}
+                    onChange={(e) => update("rx", Math.max(0, parseInt(e.target.value) || 0))}
+                    className="field w-full text-xs text-center no-spin"
+                  />
+                  <span className="suffix">px</span>
+                </div>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={64}
+                step={1}
+                value={Math.round(element.rx ?? 0)}
+                onChange={(e) => update("rx", parseInt(e.target.value))}
+                className="slider w-full"
+              />
             </div>
           </div>
         )}
