@@ -192,6 +192,7 @@ export function SVGEditor() {
             viewBox={viewBox}
             onViewBoxChange={setViewBox}
             isSpacePressed={isSpacePressed}
+            onActivateSelect={() => setActiveTool("select")}
             ref={svgRef}
           />
           {/* Floating Inspector over canvas */}
@@ -368,6 +369,7 @@ interface SVGCanvasProps {
     height: number;
   }) => void;
   isSpacePressed: boolean;
+  onActivateSelect: () => void;
 }
 
 const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
@@ -381,6 +383,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
       viewBox,
       onViewBoxChange,
       isSpacePressed,
+      onActivateSelect,
     },
     ref,
   ) => {
@@ -679,6 +682,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                       e.stopPropagation();
                       if (!isDragging) {
                         onSelectedElementChange(element.id);
+                        if (activeTool !== "select") onActivateSelect();
                       }
                     }}
                     className={`${activeTool === "select" ? "cursor-move" : "cursor-pointer"}`}
@@ -712,6 +716,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                       e.stopPropagation();
                       if (!isDragging) {
                         onSelectedElementChange(element.id);
+                        if (activeTool !== "select") onActivateSelect();
                       }
                     }}
                     className={`${activeTool === "select" ? "cursor-move" : "cursor-pointer"}`}
@@ -743,6 +748,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                       e.stopPropagation();
                       if (!isDragging) {
                         onSelectedElementChange(element.id);
+                        if (activeTool !== "select") onActivateSelect();
                       }
                     }}
                     className={`${activeTool === "select" ? "cursor-move" : "cursor-pointer"}`}
