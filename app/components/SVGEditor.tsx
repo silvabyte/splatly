@@ -11,9 +11,11 @@ const THEME = {
   lineWidth: 3,
 };
 
+interface SVGPoint { x: number; y: number }
+
 interface SVGElement {
   id: string;
-  type: "circle" | "rectangle" | "line";
+  type: "circle" | "rectangle" | "line" | "path";
   x: number;
   y: number;
   width?: number;
@@ -27,9 +29,11 @@ interface SVGElement {
   fillOpacity?: number;
   strokeOpacity?: number;
   rx?: number; // rectangle corner radius
+  points?: SVGPoint[];
+  d?: string;
 }
 
-type Tool = "select" | "circle" | "rectangle" | "line";
+type Tool = "select" | "circle" | "rectangle" | "line" | "path";
 
 export function SVGEditor() {
   const [elements, setElements] = useState<SVGElement[]>([]);
@@ -70,6 +74,8 @@ export function SVGEditor() {
         setActiveTool("rectangle");
       } else if (e.key === "l" || e.key === "L") {
         setActiveTool("line");
+      } else if (e.key === "p" || e.key === "P") {
+        setActiveTool("path");
       } else if (e.key === "Escape") {
         setSelectedElement(null);
         setActiveTool("select");
@@ -176,6 +182,12 @@ export function SVGEditor() {
           isActive={activeTool === "line"}
           onClick={() => setActiveTool("line")}
           tooltip="Line (L)"
+        />
+        <ToolButton
+          icon={<IconPen />}
+          isActive={activeTool === "path"}
+          onClick={() => setActiveTool("path")}
+          tooltip="Path (P)"
         />
 
         <div className="border-t border-white/40 dark:border-white/10 w-full mt-3 pt-3">
@@ -330,6 +342,11 @@ const IconLine = () => (
     <line x1="4" y1="16" x2="16" y2="4" />
   </svg>
 );
+const IconPen = () => (
+  <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+    <path d="M14.5 2.5l3 3L7 16H4v-3L14.5 2.5z" />
+  </svg>
+);
 const IconSave = () => (
   <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
     <path d="M5 5h8v5H5z" fill="currentColor" opacity="0.2" />
@@ -406,6 +423,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
     const [currentPoint, setCurrentPoint] = useState({ x: 0, y: 0 });
     const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
     const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+    const [pathPoints, setPathPoints] = useState<SVGPoint[]>([]);
 
     // Compute a corner radius proportional to current rectangle size.
     // Scales with the smaller dimension, clamped for tasteful radii.
@@ -424,6 +442,53 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
       return { x, y };
     };
 
+    // --- Path smoothing helpers ---
+    const dist = (a: SVGPoint, b: SVGPoint) => Math.hypot(a.x - b.x, a.y - b.y);
+    const rdp = (pts: SVGPoint[], eps: number): SVGPoint[] => {
+      if (pts.length < 3) return pts.slice();
+      const first = pts[0];
+      const last = pts[pts.length - 1];
+      let index = -1;
+      let maxDist = 0;
+      const lineDist = (p: SVGPoint) => {
+        const A = last.y - first.y;
+        const B = first.x - last.x;
+        const C = last.x * first.y - first.x * last.y;
+        return Math.abs(A * p.x + B * p.y + C) / Math.hypot(A, B);
+      };
+      for (let i = 1; i < pts.length - 1; i++) {
+        const d = lineDist(pts[i]);
+        if (d > maxDist) { maxDist = d; index = i; }
+      }
+      if (maxDist > eps && index !== -1) {
+        const left = rdp(pts.slice(0, index + 1), eps);
+        const right = rdp(pts.slice(index), eps);
+        return left.slice(0, -1).concat(right);
+      } else {
+        return [first, last];
+      }
+    };
+
+    const toBezierPath = (pts: SVGPoint[]): string => {
+      if (pts.length < 2) return "";
+      const p = pts.slice();
+      const d: string[] = [];
+      d.push(`M ${p[0].x} ${p[0].y}`);
+      const tension = 0.5; // Catmull-Rom to Bezier tension
+      for (let i = 0; i < p.length - 1; i++) {
+        const p0 = p[i - 1] || p[i];
+        const p1 = p[i];
+        const p2 = p[i + 1];
+        const p3 = p[i + 2] || p[i + 1];
+        const c1x = p1.x + (p2.x - p0.x) * (tension / 6);
+        const c1y = p1.y + (p2.y - p0.y) * (tension / 6);
+        const c2x = p2.x - (p3.x - p1.x) * (tension / 6);
+        const c2y = p2.y - (p3.y - p1.y) * (tension / 6);
+        d.push(`C ${c1x} ${c1y} ${c2x} ${c2y} ${p2.x} ${p2.y}`);
+      }
+      return d.join(" ");
+    };
+
     const handleMouseDown = (e: React.MouseEvent<SVGSVGElement>) => {
       const rect = e.currentTarget.getBoundingClientRect();
       const svgPoint = screenToSVG(e.clientX, e.clientY, rect);
@@ -440,6 +505,9 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
         setStartPoint(svgPoint);
         setCurrentPoint(svgPoint);
         onSelectedElementChange(null);
+        if (activeTool === "path") {
+          setPathPoints([svgPoint]);
+        }
       }
     };
 
@@ -463,6 +531,14 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
         const rect = e.currentTarget.getBoundingClientRect();
         const svgPoint = screenToSVG(e.clientX, e.clientY, rect);
         setCurrentPoint(svgPoint);
+        if (activeTool === "path") {
+          setPathPoints((prev) => {
+            if (prev.length === 0 || dist(prev[prev.length - 1], svgPoint) > 2) {
+              return [...prev, svgPoint];
+            }
+            return prev;
+          });
+        }
       } else if (isDragging && selectedElement) {
         const rect = e.currentTarget.getBoundingClientRect();
         const svgPoint = screenToSVG(e.clientX, e.clientY, rect);
@@ -480,6 +556,13 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
             const deltaY = newY - element.y;
             updatedElement.x2 = (element.x2 || 0) + deltaX;
             updatedElement.y2 = (element.y2 || 0) + deltaY;
+          } else if (element.type === "path" && element.points) {
+            const deltaX = newX - element.x;
+            const deltaY = newY - element.y;
+            const moved = element.points.map(pt => ({ x: pt.x + deltaX, y: pt.y + deltaY }));
+            const d = toBezierPath(moved);
+            updatedElement.points = moved;
+            updatedElement.d = d;
           }
           
           onElementsChange(elements.map(el => 
@@ -504,6 +587,31 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
 
       const rect = e.currentTarget.getBoundingClientRect();
       const svgPoint = screenToSVG(e.clientX, e.clientY, rect);
+
+      if (activeTool === "path") {
+        const simplified = rdp(pathPoints, 1.5);
+        if (simplified.length < 2) { setIsDrawing(false); return; }
+        const d = toBezierPath(simplified);
+        const minX = Math.min(...simplified.map(p => p.x));
+        const minY = Math.min(...simplified.map(p => p.y));
+        const newPath: SVGElement = {
+          id: `path-${Date.now()}`,
+          type: "path",
+          x: minX,
+          y: minY,
+          fill: "none",
+          stroke: THEME.accentDark,
+          strokeWidth: THEME.lineWidth,
+          strokeOpacity: THEME.strokeAlpha,
+          points: simplified,
+          d,
+        } as SVGElement;
+        onElementsChange([...elements, newPath]);
+        setIsDrawing(false);
+        setPathPoints([]);
+        setCurrentPoint({ x: 0, y: 0 });
+        return;
+      }
 
       const newElement: SVGElement = {
         id: `${activeTool}-${Date.now()}`,
@@ -668,6 +776,22 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                       fill="none"
                     />
                   );
+                case "path": {
+                  const simplified = rdp(pathPoints, 1.5);
+                  if (simplified.length < 2) return null;
+                  const d = toBezierPath(simplified);
+                  return (
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke={THEME.accentDark}
+                      strokeWidth={THEME.lineWidth}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      opacity={0.8}
+                    />
+                  );
+                }
                 default:
                   return null;
               }
@@ -685,7 +809,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                 }
               : {};
 
-            switch (element.type) {
+              switch (element.type) {
               case "circle":
                 return (
                   <circle
@@ -778,6 +902,38 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                         const rect = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
                         const svgPoint = screenToSVG(e.clientX, e.clientY, rect);
                         setDragOffset({ x: svgPoint.x - element.x, y: svgPoint.y - element.y });
+                      }
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (!isDragging) {
+                        onSelectedElementChange(element.id);
+                        if (activeTool !== "select") onActivateSelect();
+                      }
+                    }}
+                    className={`${activeTool === "select" ? "cursor-move" : "cursor-pointer"}`}
+                  />
+                );
+              case "path":
+                return (
+                  <path
+                    key={element.id}
+                    d={element.d || ''}
+                    fill="none"
+                    stroke={element.stroke}
+                    strokeOpacity={element.strokeOpacity ?? 1}
+                    strokeWidth={element.strokeWidth}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    {...selectionProps}
+                    onMouseDown={(e) => {
+                      e.stopPropagation();
+                      if (activeTool === "select" && !isSpacePressed) {
+                        onSelectedElementChange(element.id);
+                        setIsDragging(true);
+                        const rect = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
+                        const svgPt = screenToSVG(e.clientX, e.clientY, rect);
+                        setDragOffset({ x: svgPt.x - element.x, y: svgPt.y - element.y });
                       }
                     }}
                     onClick={(e) => {
