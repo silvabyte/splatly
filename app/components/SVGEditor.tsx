@@ -407,6 +407,15 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
     const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
     const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
 
+    // Compute a corner radius proportional to current rectangle size.
+    // Scales with the smaller dimension, clamped for tasteful radii.
+    const cornerRadiusFor = (w: number, h: number) => {
+      const base = Math.min(w, h);
+      if (!isFinite(base) || base <= 0) return 0;
+      const r = Math.round(base * 0.12); // ~12% of the smaller side
+      return Math.max(4, Math.min(32, r));
+    };
+
     const screenToSVG = (clientX: number, clientY: number, rect: DOMRect) => {
       const x =
         ((clientX - rect.left) * viewBox.width) / rect.width + viewBox.x;
@@ -521,7 +530,7 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
           newElement.height = Math.abs(svgPoint.y - startPoint.y);
           newElement.x = Math.min(startPoint.x, svgPoint.x);
           newElement.y = Math.min(startPoint.y, svgPoint.y);
-          newElement.rx = THEME.cornerRadius;
+          newElement.rx = Math.max(4, Math.min(32, Math.round(Math.min(newElement.width, newElement.height) * 0.12)));
           break;
         case "line":
           newElement.x2 = svgPoint.x;
@@ -634,13 +643,14 @@ const SVGCanvas = React.forwardRef<SVGSVGElement, SVGCanvasProps>(
                   const height = Math.abs(currentPoint.y - startPoint.y);
                   const x = Math.min(startPoint.x, currentPoint.x);
                   const y = Math.min(startPoint.y, currentPoint.y);
+                  const rx = cornerRadiusFor(width, height);
                   return (
                     <rect
                       x={x}
                       y={y}
                       width={width}
                       height={height}
-                      rx={THEME.cornerRadius}
+                      rx={rx}
                       {...previewProps}
                     />
                   );
